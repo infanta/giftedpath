@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GiftedPath — AI Agent for Gifted Kids</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Sora:wght@600;700&display=swap');
+  :root {
+    --purple:#6C47FF;--purple-light:#EEE9FF;--teal:#00BFA5;--teal-light:#E0F7F4;
+    --amber:#F59E0B;--amber-light:#FEF3C7;--coral:#F43F5E;--coral-light:#FFE4E8;
+    --bg:#F7F6FB;--card:#FFFFFF;--text:#1A1A2E;--muted:#6B7280;--border:#E5E7EB;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+  header{background:var(--card);border-bottom:1px solid var(--border);padding:0 32px;display:flex;align-items:center;justify-content:space-between;height:64px;position:sticky;top:0;z-index:100;}
+  .logo{font-family:'Sora',sans-serif;font-size:22px;font-weight:700;color:var(--purple);display:flex;align-items:center;gap:10px;}
+  .logo span{color:var(--text);}
+  .badge{background:var(--purple-light);color:var(--purple);font-size:11px;font-weight:600;padding:3px 10px;border-radius:20px;}
+  .child-info{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--muted);}
+  .avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--purple),var(--teal));display:flex;align-items:center;justify-content:center;color:white;font-weight:600;font-size:14px;}
+  .container{max-width:1280px;margin:0 auto;padding:28px 32px;display:grid;grid-template-columns:1fr 380px;gap:24px;}
+  .left{display:flex;flex-direction:column;gap:24px;}
+  .hero{background:linear-gradient(135deg,var(--purple) 0%,#A78BFA 100%);border-radius:16px;padding:28px 32px;color:white;display:flex;justify-content:space-between;align-items:center;}
+  .hero h1{font-family:'Sora',sans-serif;font-size:24px;font-weight:700;margin-bottom:6px;}
+  .hero p{font-size:14px;opacity:0.85;line-height:1.6;}
+  .hero-stats{display:flex;gap:24px;}
+  .stat{text-align:center;background:rgba(255,255,255,0.15);border-radius:12px;padding:14px 20px;min-width:90px;}
+  .stat-num{font-family:'Sora',sans-serif;font-size:26px;font-weight:700;}
+  .stat-label{font-size:11px;opacity:0.8;margin-top:2px;}
+  .cards-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  .card{background:var(--card);border-radius:14px;padding:22px;border:1px solid var(--border);}
+  .card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+  .card-title{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;}
+  .card-icon{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;}
+  .deadline-item{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);}
+  .deadline-item:last-child{border-bottom:none;}
+  .deadline-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+  .deadline-name{font-size:13px;font-weight:500;flex:1;}
+  .deadline-date{font-size:12px;color:var(--muted);}
+  .days-left{font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;}
+  .urgent{background:var(--coral-light);color:var(--coral);}
+  .soon{background:var(--amber-light);color:var(--amber);}
+  .ok{background:var(--teal-light);color:var(--teal);}
+  .comp-item{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);}
+  .comp-item:last-child{border-bottom:none;}
+  .comp-emoji{font-size:20px;}
+  .comp-name{font-size:13px;font-weight:500;flex:1;}
+  .comp-level{font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;background:var(--purple-light);color:var(--purple);}
+  .chart-card,.roadmap-card{background:var(--card);border-radius:14px;padding:22px;border:1px solid var(--border);}
+  .month-row{display:flex;gap:12px;margin-top:16px;overflow-x:auto;padding-bottom:8px;}
+  .month-pill{flex-shrink:0;background:var(--purple-light);border-radius:10px;padding:12px 16px;min-width:140px;}
+  .month-pill.active{background:var(--purple);color:white;}
+  .month-name{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;opacity:0.7;margin-bottom:6px;}
+  .month-pill.active .month-name{opacity:0.8;color:white;}
+  .month-goal{font-size:12px;font-weight:500;color:var(--purple);line-height:1.4;}
+  .month-pill.active .month-goal{color:white;}
+  .right{position:sticky;top:88px;height:fit-content;}
+  .chat-card{background:var(--card);border-radius:16px;border:1px solid var(--border);display:flex;flex-direction:column;height:620px;}
+  .chat-header{padding:18px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;}
+  .agent-dot{width:8px;height:8px;background:var(--teal);border-radius:50%;animation:pulse 2s infinite;}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+  .chat-title{font-size:15px;font-weight:600;}
+  .chat-sub{font-size:12px;color:var(--muted);}
+  .chat-messages{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;}
+  .msg{max-width:85%;padding:10px 14px;border-radius:12px;font-size:13px;line-height:1.6;}
+  .msg-agent{background:var(--purple-light);color:var(--text);border-bottom-left-radius:4px;align-self:flex-start;}
+  .msg-user{background:var(--purple);color:white;border-bottom-right-radius:4px;align-self:flex-end;}
+  .msg-thinking{background:var(--border);color:var(--muted);font-style:italic;align-self:flex-start;}
+  .quick-prompts{padding:10px 16px;display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid var(--border);}
+  .quick-btn{font-size:11px;font-weight:500;padding:5px 10px;border-radius:20px;border:1px solid var(--border);background:var(--bg);cursor:pointer;color:var(--text);transition:all 0.15s;}
+  .quick-btn:hover{background:var(--purple-light);border-color:var(--purple);color:var(--purple);}
+  .chat-input-row{padding:14px 16px;border-top:1px solid var(--border);display:flex;gap:10px;align-items:flex-end;}
+  .chat-input{flex:1;border:1px solid var(--border);border-radius:10px;padding:10px 14px;font-size:13px;font-family:'Inter',sans-serif;resize:none;outline:none;min-height:40px;max-height:100px;transition:border-color 0.15s;background:var(--bg);color:var(--text);}
+  .chat-input:focus{border-color:var(--purple);}
+  .send-btn{width:40px;height:40px;border-radius:10px;background:var(--purple);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:opacity 0.15s;}
+  .send-btn:hover{opacity:0.85;}
+  .send-btn:disabled{opacity:0.4;cursor:not-allowed;}
+  .send-btn svg{width:18px;height:18px;fill:white;}
+  .powered{font-size:11px;color:var(--muted);text-align:center;padding:8px 0 4px;}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">🌟 GiftedPath <span>AI</span><div class="badge">Microsoft Foundry</div></div>
+  <div class="child-info">
+    <div><div style="font-weight:600;font-size:14px;color:var(--text)">Your child's dashboard</div><div style="font-size:12px;">Age 11 · Mensa member · Grade 6</div></div>
+    <div class="avatar">G</div>
+  </div>
+</header>
+<div class="container">
+  <div class="left">
+    <div class="hero">
+      <div><h1>Welcome back! 👋</h1><p>Your gifted child has 3 upcoming deadlines<br>and 5 competitions to explore this month.</p></div>
+      <div class="hero-stats">
+        <div class="stat"><div class="stat-num">3</div><div class="stat-label">Deadlines</div></div>
+        <div class="stat"><div class="stat-num">5</div><div class="stat-label">Competitions</div></div>
+        <div class="stat"><div class="stat-num">2</div><div class="stat-label">Scholarships</div></div>
+      </div>
+    </div>
+    <div class="cards-grid">
+      <div class="card">
+        <div class="card-header"><div class="card-title">Upcoming Deadlines</div><div class="card-icon" style="background:var(--coral-light)">📅</div></div>
+        <div class="deadline-item"><div class="deadline-dot" style="background:var(--coral)"></div><div class="deadline-name">Math Kangaroo</div><div class="deadline-date">Jun 20</div><div class="days-left urgent">6 days</div></div>
+        <div class="deadline-item"><div class="deadline-dot" style="background:var(--amber)"></div><div class="deadline-name">Ontario Gifted Program</div><div class="deadline-date">Jul 15</div><div class="days-left soon">31 days</div></div>
+        <div class="deadline-item"><div class="deadline-dot" style="background:var(--teal)"></div><div class="deadline-name">Gauss Math Contest</div><div class="deadline-date">Aug 1</div><div class="days-left ok">48 days</div></div>
+        <div class="deadline-item"><div class="deadline-dot" style="background:var(--teal)"></div><div class="deadline-name">Science Fair HWDSB</div><div class="deadline-date">Sep 10</div><div class="days-left ok">88 days</div></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Recommended Competitions</div><div class="card-icon" style="background:var(--amber-light)">🏆</div></div>
+        <div class="comp-item"><div class="comp-emoji">🧮</div><div class="comp-name">Math Kangaroo</div><div class="comp-level">Intermediate</div></div>
+        <div class="comp-item"><div class="comp-emoji">🔬</div><div class="comp-name">Sanofi Biogenius</div><div class="comp-level">Advanced</div></div>
+        <div class="comp-item"><div class="comp-emoji">💻</div><div class="comp-name">Canadian Computing</div><div class="comp-level">Beginner</div></div>
+        <div class="comp-item"><div class="comp-emoji">♟️</div><div class="comp-name">Chess Ontario</div><div class="comp-level">Open</div></div>
+        <div class="comp-item"><div class="comp-emoji">✍️</div><div class="comp-name">Mensa Foundation Essay</div><div class="comp-level">Gifted</div></div>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="card-header"><div class="card-title">Preparation Progress by Subject</div><div class="card-icon" style="background:var(--teal-light)">📊</div></div>
+      <canvas id="progressChart" height="110"></canvas>
+    </div>
+    <div class="roadmap-card">
+      <div class="card-header"><div class="card-title">Learning Roadmap — Next 4 Months</div><div class="card-icon" style="background:var(--purple-light)">🗺️</div></div>
+      <div class="month-row">
+        <div class="month-pill active"><div class="month-name">June</div><div class="month-goal">Math Kangaroo prep + logic puzzles daily</div></div>
+        <div class="month-pill"><div class="month-name">July</div><div class="month-goal">Gifted program application + coding intro</div></div>
+        <div class="month-pill"><div class="month-name">August</div><div class="month-goal">Science fair topic research + Gauss prep</div></div>
+        <div class="month-pill"><div class="month-name">September</div><div class="month-goal">School start + new competition season</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="right">
+    <div class="chat-card">
+      <div class="chat-header">
+        <div class="agent-dot"></div>
+        <div><div class="chat-title">GiftedPath Agent</div><div class="chat-sub">Powered by Microsoft Foundry</div></div>
+      </div>
+      <div class="chat-messages" id="chatMessages">
+        <div class="msg msg-agent">Hi! I'm your GiftedPath AI agent 🌟<br><br>I can help you track deadlines, find competitions, build learning plans, and discover scholarships for your gifted child. What would you like to explore today?</div>
+      </div>
+      <div class="quick-prompts">
+        <button class="quick-btn" onclick="sendQuick('What competitions suit an 11-year-old Mensa member in Canada?')">🏆 Competitions</button>
+        <button class="quick-btn" onclick="sendQuick('What gifted program deadlines are coming up in Ontario?')">📅 Deadlines</button>
+        <button class="quick-btn" onclick="sendQuick('Create a learning roadmap for my 11-year-old gifted child')">🗺️ Roadmap</button>
+        <button class="quick-btn" onclick="sendQuick('What scholarships are available for gifted children in Canada?')">💰 Scholarships</button>
+      </div>
+      <div class="chat-input-row">
+        <textarea class="chat-input" id="userInput" placeholder="Ask about competitions, deadlines, scholarships..." rows="1" onkeydown="handleKey(event)"></textarea>
+        <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+          <svg viewBox="0 0 24 24"><path d="M2 21l21-9L2 3v7l15 2-15 2v7z"/></svg>
+        </button>
+      </div>
+      <div class="powered">🤖 Microsoft Foundry · gpt-4.1-mini · GiftedPath v1</div>
+    </div>
+  </div>
+</div>
+<script>
+const AZURE_ENDPOINT = "https://infantafdo-2555-resource.openai.azure.com/openai/deployments/gpt-4.1-mini/chat/completions?api-version=2024-02-01";
+const API_KEY = "4vhnAyDyLHWtFi7qDilEMYl5rfHeCszkCQ3xEIkO1Bx4EjjQkvNuJQQJ99CFACfhMk5XJ3w3AAAAACOG1uxV";
+
+const SYSTEM = `You are GiftedPath, a warm and knowledgeable AI assistant helping parents of gifted and high-potential children in Canada. You help with:
+1. DEADLINES: Track important dates for gifted programs, applications, and enrollments in Ontario/Canada.
+2. COMPETITIONS: Recommend age-appropriate competitions (Math Kangaroo, Gauss, Canadian Computing, Mensa, science fairs, chess, writing, coding etc.)
+3. LEARNING ROADMAP: Create personalized weekly/monthly learning plans.
+4. SCHOLARSHIPS: Suggest scholarships and funding opportunities for gifted children in Canada.
+Always be warm, encouraging, and practical. Use bullet points and clear sections. The child is 11 years old, a Mensa member, Grade 6, based in Mississauga, Ontario, Canada. Keep responses concise and actionable.`;
+
+let history = [];
+
+const ctx = document.getElementById('progressChart').getContext('2d');
+new Chart(ctx, {
+  type:'bar',
+  data:{
+    labels:['Mathematics','Science','Coding','Chess','Writing','Critical Thinking'],
+    datasets:[{label:'Preparation %',data:[75,60,45,80,55,70],backgroundColor:['#6C47FF','#00BFA5','#F59E0B','#F43F5E','#A78BFA','#34D399'],borderRadius:8,borderSkipped:false}]
+  },
+  options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,max:100,ticks:{callback:v=>v+'%',font:{size:11}},grid:{color:'#F3F4F6'}},x:{ticks:{font:{size:11}},grid:{display:false}}}}
+});
+
+function handleKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();}}
+
+function addMsg(text,type){
+  const box=document.getElementById('chatMessages');
+  const div=document.createElement('div');
+  div.className='msg msg-'+type;
+  div.innerHTML=text.replace(/\n/g,'<br>').replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>');
+  box.appendChild(div);
+  box.scrollTop=box.scrollHeight;
+  return div;
+}
+
+function sendQuick(text){document.getElementById('userInput').value=text;sendMessage();}
+
+async function sendMessage(){
+  const input=document.getElementById('userInput');
+  const btn=document.getElementById('sendBtn');
+  const text=input.value.trim();
+  if(!text)return;
+  input.value='';
+  btn.disabled=true;
+  addMsg(text,'user');
+  history.push({role:'user',content:text});
+  const thinking=addMsg('Thinking...','thinking');
+
+  try{
+    const res=await fetch(AZURE_ENDPOINT,{
+      method:'POST',
+      headers:{
+        'api-key':API_KEY,
+        'content-type':'application/json'
+      },
+      body:JSON.stringify({
+        messages:history,
+        max_tokens:1024,
+        temperature:0.7
+      })
+    });
+    const data=await res.json();
+    const reply=data.choices?.[0]?.message?.content||'Sorry, no response received.';
+    history.push({role:'assistant',content:reply});
+    thinking.remove();
+    addMsg(reply,'agent');
+  }catch(err){
+    thinking.remove();
+    addMsg('Error: '+err.message,'thinking');
+  }
+  btn.disabled=false;
+  input.focus();
+}
+</script>
+</body>
+</html>
